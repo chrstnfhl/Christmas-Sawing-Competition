@@ -128,7 +128,8 @@ function unlockAudio(){
   if(!ctx){
    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return Promise.resolve(false);
    ctx=new Audio();
-   master=ctx.createGain();master.gain.value=.78;master.connect(ctx.destination);
+   master=ctx.createGain();master.gain.value=1.25;
+   const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-9;compressor.knee.value=12;compressor.ratio.value=8;compressor.attack.value=.003;compressor.release.value=.085;master.connect(compressor);compressor.connect(ctx.destination);
    // A short, repeatable burst of textured noise models a blade moving through wood.
    sawBuffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.20),ctx.sampleRate);
    const d=sawBuffer.getChannelData(0);let brown=0;
@@ -146,24 +147,24 @@ function tone(freq,length=.15,vol=.14,type='triangle'){
 function sawSound(i,dir){
  if(!sound||!ctx||ctx.state!=='running'||!sawBuffer||!master)return;
  try{
-  const n=ctx.currentTime,duration=.135,noise=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),bp=ctx.createBiquadFilter(),g=ctx.createGain();
+  const n=ctx.currentTime,duration=.145,noise=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),bp=ctx.createBiquadFilter(),g=ctx.createGain();
   noise.buffer=sawBuffer;noise.playbackRate.value=dir>0?1.06:.92;
   hp.type='highpass';hp.frequency.value=220;
   bp.type='bandpass';bp.frequency.value=i?1750:1400;bp.Q.value=.85;
-  g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(.62,n+.018);g.gain.exponentialRampToValueAtTime(.001,n+duration);
+  g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(1.40,n+.012);g.gain.setValueAtTime(1.40,n+.055);g.gain.exponentialRampToValueAtTime(.001,n+duration);
   noise.connect(hp);hp.connect(bp);bp.connect(g);g.connect(master);noise.start(n);noise.stop(n+duration+.01);
   noise.onended=()=>{noise.disconnect();hp.disconnect();bp.disconnect();g.disconnect()};
   // A low wooden rasp under the noise gives each stroke a physical texture.
   const rasp=ctx.createOscillator(),rg=ctx.createGain(),filter=ctx.createBiquadFilter();
   rasp.type='sawtooth';rasp.frequency.setValueAtTime(i?91:78,n);rasp.frequency.linearRampToValueAtTime(i?68:59,n+duration);
-  filter.type='lowpass';filter.frequency.value=620;rg.gain.setValueAtTime(.001,n);rg.gain.linearRampToValueAtTime(.10,n+.015);rg.gain.exponentialRampToValueAtTime(.001,n+duration);
+  filter.type='lowpass';filter.frequency.value=620;rg.gain.setValueAtTime(.001,n);rg.gain.linearRampToValueAtTime(.19,n+.012);rg.gain.setValueAtTime(.19,n+.045);rg.gain.exponentialRampToValueAtTime(.001,n+duration);
   rasp.connect(filter);filter.connect(rg);rg.connect(master);rasp.start(n);rasp.stop(n+duration+.01);rasp.onended=()=>{rasp.disconnect();filter.disconnect();rg.disconnect()};
  }catch{}
 }
 $('#sound').addEventListener('click',()=>{
  sound=!sound;$('#sound').textContent=sound?'🔊':'🔇';$('#sound').setAttribute('aria-label',sound?t().mute:t().unmute);
  $('#sound').setAttribute('aria-pressed',String(sound));
- if(master&&ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(sound ? .78 : 0,ctx.currentTime)}
+ if(master&&ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(sound ? 1.25 : 0,ctx.currentTime)}
  if(sound)unlockAudio().then(ok=>{if(ok&&sound)tone(590,.18,.18)});
 });
 function render(i){let s=state[i],l=lanes[i],v=Math.min(100,s.percent);l.querySelector('.percent').textContent=Math.floor(v)+'%';l.querySelector('.progress div').style.width=v+'%';l.querySelector('.progress').setAttribute('aria-valuenow',Math.floor(v));l.querySelector('.cut').style.strokeDashoffset=22*(1-v/100)}
